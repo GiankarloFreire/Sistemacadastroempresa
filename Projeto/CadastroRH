@@ -1,0 +1,58 @@
+   // Substitua pelo ID da sua planilha (fica na URL dela)
+    private static final String SPREADSHEET_ID = "SEU_ID_DA_PLANILHA_AQUI";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        Button btnFinalizar = findViewById(R.id.btnFinalizar);
+        btnFinalizar.setOnClickListener(v -> {
+            // Dados simulados coletados dos campos de texto do cadastro
+            String nome = "João Silva";
+            String email = "joao@email.com";
+            String telefone = "(11) 99999-9999";
+
+            // Executa o envio em segundo plano
+            new Thread(() -> enviarDadosParaPlanilha(nome, email, telefone)).start();
+        });
+    }
+
+    private void enviarDadosParaPlanilha(String nome, String email, String telefone) {
+        try {
+            // 1. Carrega o arquivo JSON com as credenciais da pasta res/raw
+            InputStream in = getResources().openRawResource(R.raw.credentials);
+            GoogleCredentials credentials = GoogleCredentials.fromStream(in)
+                    .createScoped(Collections.singleton(SheetsScopes.SPREADSHEETS));
+
+            // 2. Inicializa o serviço da Google Sheets API
+            Sheets service = new Sheets.Builder(
+                    GoogleNetHttpTransport.newTrustedTransport(),
+                    GsonFactory.getDefaultInstance(),
+                    new HttpCredentialsAdapter(credentials))
+                    .setApplicationName("MeuAppCadastro")
+                    .build();
+
+            // 3. Prepara a linha com os dados do usuário
+            List<Object> linha = Arrays.asList(nome, email, telefone);
+            List<List<Object>> valores = Collections.singletonList(linha);
+
+            ValueRange body = new ValueRange().setValues(valores);
+
+            // 4. Define o intervalo (Página1!A:C adicionará na próxima linha disponível)
+            String range = "Página1!A:C";
+
+            // 5. Envia o comando APPEND (adicionar no fim) para a planilha
+            service.spreadsheets().values()
+                    .append(SPREADSHEET_ID, range, body)
+                    .setValueInputOption("RAW")
+                    .execute();
+
+            // Cadastro finalizado com sucesso! (Ideal atualizar a interface aqui)
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            // Tratar erros de conexão ou permissão aqui
+        }
+    }
+}

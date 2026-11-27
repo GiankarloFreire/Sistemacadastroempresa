@@ -11,7 +11,7 @@
             // Dados simulados coletados dos campos de texto do cadastro
             String nome = "João Silva";
             String email = "joao@email.com";
-            String telefone = "(11) 99999-9999";
+            String telefone = "(11) 99999-1111";
 
             // Executa o envio em segundo plano
             new Thread(() -> enviarDadosParaPlanilha(nome, email, telefone)).start();
